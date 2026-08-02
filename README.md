@@ -1,122 +1,169 @@
-# Sistema de Controle em Malha Fechada Baseado em SDN para Garantia de Latência uRLLC em Redes de Transporte 5G
+# 🚀 Como Executar o Projeto
 
-Este repositório apresenta a implementação de um sistema de controle autônomo em **malha fechada (Closed Loop)** baseado em **Redes Definidas por Software (Software Defined Networking - SDN)** para mitigação de degradações de qualidade de serviço em redes de transporte 5G.
+## Pré-requisitos
 
-O trabalho foi desenvolvido como parte das atividades da disciplina de **Redes de Computadores** do Programa de Pós-Graduação em Tecnologias da Informação (**PPGTI**) do Instituto Federal da Paraíba (**IFPB**), explorando mecanismos de gerenciamento dinâmico de QoS através do protocolo **OpenFlow 1.3**, do controlador **Ryu**, do emulador **Mininet** e do **Open vSwitch (OVS)**.
+Antes de executar o experimento, certifique-se de possuir os seguintes componentes instalados (Ubuntu 20.04 LTS ou superior recomendado):
 
-O principal objetivo consiste em demonstrar que aplicações SDN podem detectar automaticamente degradações de desempenho da rede e reagir em tempo real, priorizando fluxos críticos do serviço **uRLLC (Ultra-Reliable Low Latency Communication)** quando coexistem com aplicações **eMBB (enhanced Mobile Broadband)** responsáveis por elevada utilização de banda.
-
----
-
-# 📖 Contexto
-
-As redes móveis de quinta geração (5G) introduzem requisitos extremamente rigorosos para diferentes categorias de serviços.
-
-Entre essas categorias destacam-se:
-
-- **eMBB (enhanced Mobile Broadband)**, destinado a aplicações que demandam alta largura de banda, como streaming em alta resolução e transferência massiva de dados.
-
-- **uRLLC (Ultra-Reliable Low Latency Communication)**, voltado para aplicações críticas que exigem atrasos extremamente reduzidos e elevada confiabilidade, tais como:
-  - veículos autônomos;
-  - automação industrial;
-  - telemedicina;
-  - controle remoto de equipamentos;
-  - sistemas de missão crítica.
-
-Quando ambos os serviços compartilham a mesma infraestrutura física de transporte, é comum que o tráfego eMBB provoque congestionamentos e aumento do atraso fim-a-fim (RTT), comprometendo diretamente os requisitos temporais do tráfego uRLLC.
-
-Nesse cenário, mecanismos tradicionais de configuração estática de QoS tornam-se insuficientes, motivando o emprego de arquiteturas SDN capazes de reconfigurar dinamicamente a rede conforme o estado operacional observado.
+- Python 3
+- Mininet
+- Open vSwitch (OVS)
+- Ryu SDN Framework
+- iperf3
+- curl
 
 ---
 
-# 🎯 Objetivo
-
-Desenvolver uma arquitetura SDN em malha fechada capaz de:
-
-- monitorar continuamente o atraso da rede;
-- detectar automaticamente violações de QoS;
-- tomar decisões sem intervenção humana;
-- reconfigurar dinamicamente as filas de QoS;
-- priorizar fluxos críticos uRLLC;
-- reduzir o impacto causado pelo tráfego concorrente eMBB.
-
-Toda a arquitetura foi implementada utilizando exclusivamente ferramentas de código aberto.
-
----
-
-# 🏛 Arquitetura Geral
-
-O sistema implementa uma arquitetura composta por três componentes principais:
-
-1. **Plano de Dados**
-   - Emulado através do Mininet.
-   - Composto por switches Open vSwitch.
-   - Responsável pelo encaminhamento dos pacotes.
-
-2. **Plano de Controle**
-   - Implementado utilizando o controlador SDN Ryu.
-   - Recebe eventos do sistema.
-   - Instala regras OpenFlow dinamicamente.
-
-3. **Plano de Gerenciamento**
-   - Responsável pelo monitoramento do RTT.
-   - Detecta degradações.
-   - Aciona automaticamente o controlador.
-
-Esses três componentes implementam um ciclo completo de sensoriamento, decisão e atuação característico de arquiteturas Closed Loop.
-
----
-
-# 📌 Visão Geral da Arquitetura
+## Estrutura do Projeto
 
 ```text
-                     +-----------------------------------+
-                     |      Monitoramento (RTT)          |
-                     |      gatilho_qos.sh               |
-                     +----------------+------------------+
-                                      |
-                               RTT > 5 ms
-                                      |
-                                      ▼
-                     +-----------------------------------+
-                     |        Controlador SDN            |
-                     |        controlador.py (Ryu)       |
-                     +----------------+------------------+
-                                      |
-                          OFPFlowMod + SetQueue(1)
-                                      |
-                                      ▼
-        +-----------------------------------------------------------+
-        |                   Plano de Dados                          |
-        |                                                           |
-        |            Mininet + Open vSwitch (OVS)                   |
-        |                                                           |
-        |  Queue 0 → eMBB (100 Mbps)                                |
-        |  Queue 1 → uRLLC (Prioritária)                            |
-        +-----------------------------------------------------------+
-                                      |
-                                      ▼
-                         Tráfego uRLLC Priorizado
+.
+├── controlador.py
+├── topologia.py
+├── gatilho_qos.sh
+└── README.md
 ```
 
 ---
 
-# ⚙ Funcionamento da Malha Fechada
+## Passo 1 — Iniciar o Controlador SDN
 
-A arquitetura implementada segue o paradigma clássico de sistemas de controle em malha fechada.
+Abra um terminal e execute:
 
-O funcionamento ocorre em cinco etapas principais:
+```bash
+ryu-manager controlador.py
+```
 
-1. O tráfego eMBB satura o enlace.
-
-2. O script de monitoramento mede continuamente o RTT da rede.
-
-3. Caso seja detectado um atraso superior a **5 ms**, considera-se que ocorreu degradação da QoS.
-
-4. O script envia automaticamente uma requisição REST ao controlador SDN.
-
-5. O controlador instala novas regras OpenFlow que passam a encaminhar o fluxo uRLLC para uma fila prioritária.
-
-Todo esse processo ocorre automaticamente, sem necessidade de intervenção do operador da rede.
+O controlador Ryu iniciará um servidor REST na porta **8080**, responsável por receber as requisições de reconfiguração da QoS.
 
 ---
+
+## Passo 2 — Inicializar a Topologia
+
+Em um novo terminal, execute:
+
+```bash
+sudo python3 topologia.py
+```
+
+Esse comando irá:
+
+- criar a topologia Mininet;
+- instanciar os switches Open vSwitch;
+- configurar as filas HTB;
+- conectar os switches ao controlador Ryu.
+
+---
+
+## Passo 3 — Gerar Tráfego
+
+No terminal do Mininet, inicie o servidor **iperf3**:
+
+```bash
+h2 iperf3 -s -p 5001 &
+```
+
+Em seguida, gere o tráfego **eMBB**, responsável pela saturação do enlace:
+
+```bash
+h1 iperf3 -c 10.0.0.2 -p 5001 -b 100M -t 60 &
+```
+
+Paralelamente, inicie o monitoramento do atraso (RTT):
+
+```bash
+h1 ping 10.0.0.2 -i 0.2
+```
+
+---
+
+## Passo 4 — Executar o Gatilho de QoS
+
+Em um terceiro terminal (fora do Mininet), conceda permissão de execução ao script:
+
+```bash
+chmod +x gatilho_qos.sh
+```
+
+Execute o monitor de QoS:
+
+```bash
+./gatilho_qos.sh
+```
+
+Sempre que o RTT ultrapassar **5 ms**, o script enviará automaticamente uma requisição REST ao controlador:
+
+```bash
+curl -X POST http://127.0.0.1:8080/qos/trigger
+```
+
+O controlador instalará dinamicamente uma regra OpenFlow que redirecionará o fluxo uRLLC para a fila prioritária configurada no Open vSwitch.
+
+---
+
+# 🔄 Fluxo de Funcionamento
+
+```text
+             Tráfego eMBB
+                   │
+                   ▼
+          Congestionamento
+                   │
+                   ▼
+        Monitoramento do RTT
+         (gatilho_qos.sh)
+                   │
+          RTT > 5 ms ?
+             │          │
+            Não        Sim
+             │          │
+             │          ▼
+             │   POST /qos/trigger
+             │          │
+             │          ▼
+             │  Controlador Ryu
+             │          │
+             │  OFPFlowMod
+             │  SetQueue(1)
+             │          │
+             ▼          ▼
+        Operação    Fila uRLLC
+         Normal      Prioritária
+```
+
+---
+
+# 🛠 Tecnologias Utilizadas
+
+- Python 3
+- Mininet
+- Open vSwitch (OVS)
+- Ryu SDN Framework
+- OpenFlow 1.3
+- Linux HTB (Hierarchical Token Bucket)
+- REST API
+- Shell Script
+- iperf3
+- curl
+
+---
+
+# 👥 Autores
+
+**Eduardo Silva dos Santos**
+
+Programa de Pós-Graduação em Tecnologias da Informação (PPGTI)  
+Instituto Federal da Paraíba (IFPB)  
+📧 eduardo.santos.5@academico.ifpb.edu.br
+
+<br>
+
+**Bruno da Silva Alencar**
+
+Programa de Pós-Graduação em Tecnologias da Informação (PPGTI)  
+Instituto Federal da Paraíba (IFPB)  
+📧 bruno-alencar.ba@academico.ifpb.edu.br
+
+---
+
+Instituto Federal de Educação, Ciência e Tecnologia da Paraíba (IFPB)  
+João Pessoa – PB – Brasil
